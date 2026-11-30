@@ -46,28 +46,29 @@ export class InfoGrupo {
 
   readonly busqueda = signal('');
 
-  readonly estudiantesFiltrados = computed(() => {
-    const termino = this.normalizar(this.busqueda().trim());
-    if (!termino) return this.estudiantes;
-    return this.estudiantes.filter((estudiante) =>
-      [estudiante.nombre, estudiante.numeroControl, estudiante.carrera].some((valor) =>
-        this.normalizar(valor).includes(termino)
-      )
-    );
-  });
-
-  grupo: Grupo = {
+  readonly grupo = signal<Grupo>({
     nombre: '',
     periodo: '',
     grupo: '',
     aula: '',
     horario: '',
     cupo: 0,
-  };
+  });
 
-  estudiantes: Estudiante[] = [];
-  cargando = true;
-  error = '';
+  readonly estudiantes = signal<Estudiante[]>([]);
+  readonly cargando = signal(true);
+  readonly error = signal('');
+
+  readonly estudiantesFiltrados = computed(() => {
+    const termino = this.normalizar(this.busqueda().trim());
+    const lista = this.estudiantes();
+    if (!termino) return lista;
+    return lista.filter((estudiante) =>
+      [estudiante.nombre, estudiante.numeroControl, estudiante.carrera].some((valor) =>
+        this.normalizar(valor).includes(termino)
+      )
+    );
+  });
 
   constructor() {
     this.route.queryParamMap.subscribe((params) => {
@@ -92,13 +93,14 @@ export class InfoGrupo {
   }
 
   descargarPdf(): void {
+    const grupo = this.grupo();
     const lineas = [
-      `${this.grupo.nombre} - Grupo ${this.grupo.grupo}`,
-      `Periodo: ${this.grupo.periodo}`,
-      `Horario: ${this.grupo.horario} | Aula: ${this.grupo.aula} | Cupo: ${this.grupo.cupo}`,
+      `${grupo.nombre} - Grupo ${grupo.grupo}`,
+      `Periodo: ${grupo.periodo}`,
+      `Horario: ${grupo.horario} | Aula: ${grupo.aula} | Cupo: ${grupo.cupo}`,
       '',
       'No.  Nombre  Numero de control  Carrera',
-      ...this.estudiantes.map(
+      ...this.estudiantes().map(
         (estudiante, indice) =>
           `${indice + 1}. ${estudiante.nombre} | ${estudiante.numeroControl} | ${estudiante.carrera}`
       ),
@@ -146,8 +148,8 @@ export class InfoGrupo {
   }
 
   private cargarGrupo(id: number): void {
-    this.cargando = true;
-    this.error = '';
+    this.cargando.set(true);
+    this.error.set('');
 
     forkJoin([
       this.datos.grupos(),
@@ -155,37 +157,42 @@ export class InfoGrupo {
       this.datos.listarUsuarios(),
       this.datos.listarCarreras(),
     ])
-      .pipe(finalize(() => (this.cargando = false)))
+      .pipe(finalize(() => this.cargando.set(false)))
       .subscribe({
         next: ([grupos, inscripciones, usuarios, carreras]) => {
           const vista = grupos.find((grupo) => grupo.id === id);
-          if (vista) {
-            this.grupo = this.mapearGrupo(vista);
-          } else {
-            this.error = 'No tienes acceso a este grupo.';
+          if (!vista) {
+            this.estudiantes.set([]);
+            this.error.set('No tienes acceso a este grupo.');
             return;
           }
-          this.estudiantes = inscripciones
-            .filter((inscripcion) => inscripcion.idGrupo === id && esInscripcionVigente(inscripcion.estatus))
-            .flatMap((inscripcion) => {
-              const usuario = usuarios.find((item) => item.idUsuario === inscripcion.idUsuario);
-              if (!usuario) {
-                return [];
-              }
-              return [
-                {
-                  nombre: [usuario.nombre, usuario.apellidoP, usuario.apellidoM]
-                    .filter(Boolean)
-                    .join(' '),
-                  numeroControl: usuario.noDeControl || '-',
-                  carrera: this.nombreCarrera(usuario.idCarrera, carreras),
-                },
-              ];
-            });
+          this.grupo.set(this.mapearGrupo(vista));
+          this.estudiantes.set(
+            inscripciones
+              .filter(
+                (inscripcion) =>
+                  inscripcion.idGrupo === id && esInscripcionVigente(inscripcion.estatus)
+              )
+              .flatMap((inscripcion) => {
+                const usuario = usuarios.find((item) => item.idUsuario === inscripcion.idUsuario);
+                if (!usuario) {
+                  return [];
+                }
+                return [
+                  {
+                    nombre: [usuario.nombre, usuario.apellidoP, usuario.apellidoM]
+                      .filter(Boolean)
+                      .join(' '),
+                    numeroControl: usuario.noDeControl || '-',
+                    carrera: this.nombreCarrera(usuario.idCarrera, carreras),
+                  },
+                ];
+              })
+          );
         },
         error: (error: unknown) => {
-          this.estudiantes = [];
-          this.error = this.api.mensaje(error);
+          this.estudiantes.set([]);
+          this.error.set(this.api.mensaje(error));
         },
       });
   }
