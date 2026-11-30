@@ -9,15 +9,15 @@
           </svg>
         </button>
         <div>
-          <h1>{{ grupo.nombre }}</h1>
-          @if (error) {
-            <p class="error-carga" role="alert">{{ error }}</p>
+          <h1>{{ grupo().nombre }}</h1>
+          @if (error()) {
+            <p class="error-carga" role="alert">{{ error() }}</p>
           } @else {
-            <p>{{ cargando ? 'Cargando información del grupo...' : 'Detalle del grupo y lista de estudiantes inscritos.' }}</p>
+            <p>{{ cargando() ? 'Cargando información del grupo...' : 'Detalle del grupo y lista de estudiantes inscritos.' }}</p>
           }
         </div>
       </div>
-      <span class="ui-badge ui-badge--info">Grupo {{ grupo.grupo }} · {{ grupo.periodo }}</span>
+      <span class="ui-badge ui-badge--info">Grupo {{ grupo().grupo }} · {{ grupo().periodo }}</span>
     </header>
 
     <section class="info" aria-label="Datos del grupo">
@@ -29,7 +29,7 @@
           </svg>
         </span>
         <span class="dato-etiqueta">Grupo</span>
-        <strong>{{ grupo.grupo }}</strong>
+        <strong>{{ grupo().grupo }}</strong>
       </article>
       <article class="dato ui-card">
         <span class="dato-icono" aria-hidden="true">
@@ -40,7 +40,7 @@
           </svg>
         </span>
         <span class="dato-etiqueta">Periodo</span>
-        <strong>{{ grupo.periodo }}</strong>
+        <strong>{{ grupo().periodo }}</strong>
       </article>
       <article class="dato ui-card">
         <span class="dato-icono" aria-hidden="true">
@@ -50,7 +50,7 @@
           </svg>
         </span>
         <span class="dato-etiqueta">Aula</span>
-        <strong>{{ grupo.aula }}</strong>
+        <strong>{{ grupo().aula }}</strong>
       </article>
       <article class="dato ui-card">
         <span class="dato-icono" aria-hidden="true">
@@ -60,7 +60,7 @@
           </svg>
         </span>
         <span class="dato-etiqueta">Horario</span>
-        <strong>{{ grupo.horario }}</strong>
+        <strong>{{ grupo().horario }}</strong>
       </article>
       <article class="dato ui-card">
         <span class="dato-icono" aria-hidden="true">
@@ -71,7 +71,7 @@
           </svg>
         </span>
         <span class="dato-etiqueta">Cupo</span>
-        <strong>{{ grupo.cupo }} lugares</strong>
+        <strong>{{ grupo().cupo }} lugares</strong>
       </article>
     </section>
 
@@ -79,7 +79,7 @@
       <header class="lista-cabecera">
         <div>
           <h2>Estudiantes</h2>
-          <p>{{ estudiantesFiltrados().length }} de {{ estudiantes.length }} inscritos</p>
+          <p>{{ estudiantesFiltrados().length }} de {{ estudiantes().length }} inscritos</p>
         </div>
         <div class="busqueda-input">
           <span class="lupa" aria-hidden="true">
